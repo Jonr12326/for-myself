@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#020617">
+    <title>CINEVIBE // GEEK EDITION</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;500;800&family=JetBrains+Mono:wght@400;700&display=swap');
+
+        :root { 
+            --primary: #8b5cf6; 
+            --accent: #22d3ee;
+            --bg-deep: #020617;
+            --glass: rgba(15, 23, 42, 0.85);
+            --glass-border: rgba(255, 255, 255, 0.08);
+        }
+        
+        body { 
+            background-color: var(--bg-deep); 
+            color: #fff; 
+            font-family: 'Outfit', sans-serif; 
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+            scrollbar-width: none;
+        }
+        body::-webkit-scrollbar { display: none; }
+
+        /* GEEK FONT FOR STATS */
+        .mono { font-family: 'JetBrains Mono', monospace; }
+
+        /* ADVANCED FOCUS ENGINE (SHIELD TV) */
+        :focus { outline: none; }
+        :focus-visible {
+            box-shadow: 0 0 0 3px var(--accent), 0 0 40px rgba(34, 211, 238, 0.4);
+            transform: scale(1.05);
+            z-index: 50;
+            border-radius: 16px;
+        }
+
+        /* HERO & ANIMATIONS */
+        .hero-container { height: 85vh; position: relative; width: 100%; overflow: hidden; transition: height 0.7s cubic-bezier(0.4, 0, 0.2, 1); }
+        .hero-collapsed { height: 35vh; } 
+        .hero-collapsed #hero-content { opacity: 0; pointer-events: none; transform: translateY(-20px); }
+
+        .hero-bg { position: absolute; inset: 0; background-size: cover; background-position: center top; transition: opacity 1.2s ease-in-out, transform 10s linear; z-index: 0; opacity: 0; transform: scale(1.15); }
+        .hero-bg.active { opacity: 0.6; transform: scale(1); }
+        
+        .hero-gradient { background: linear-gradient(to top, var(--bg-deep) 0%, rgba(2,6,23,0.7) 40%, rgba(2,6,23,0.2) 100%); }
+
+        /* NAV ISLAND */
+        .nav-island { background: var(--glass); backdrop-filter: blur(30px); border: 1px solid var(--glass-border); box-shadow: 0 20px 50px -12px rgba(0,0,0,0.8); }
+
+        .search-wrapper { background: rgba(255,255,255,0.03); border: 1px solid var(--glass-border); transition: all 0.4s; }
+        .search-wrapper:focus-within { background: rgba(0,0,0,0.4); border-color: var(--accent); box-shadow: 0 0 20px rgba(34, 211, 238, 0.1); }
+
+        /* CARDS */
+        .movie-card { transition: all 0.4s; background: #0f172a; border: 1px solid var(--glass-border); }
+        @media (hover: hover) {
+            .movie-card:hover { transform: translateY(-8px) scale(1.02); border-color: var(--primary); box-shadow: 0 25px 50px -12px rgba(0,0,0,0.7); }
+        }
+
+        /* GEEK STATS OVERLAY */
+        #geek-stats {
+            position: fixed; top: 15px; left: 20px; z-index: 200;
+            background: rgba(0,0,0,0.6); backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1); padding: 8px 12px; border-radius: 8px;
+            font-size: 10px; opacity: 0.7; transition: opacity 0.3s;
+        }
+        #geek-stats:hover { opacity: 1; border-color: var(--accent); }
+
+        /* BUTTONS */
+        .top-movies-btn { background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%); border: 1px solid rgba(255,255,255,0.1); transition: all 0.3s; }
+        .top-movies-btn:hover { filter: brightness(1.1); transform: scale(1.05); }
+
+        .badge { font-size: 9px; padding: 2px 6px; border-radius: 4px; font-weight: 800; text-transform: uppercase; }
+        .badge-4k { background: #facc15; color: #000; box-shadow: 0 0 10px rgba(250, 204, 21, 0.3); }
+
+        /* PLAYER */
+        #player-modal { background: #000; }
+        .provider-btn { background: #1e293b; border: 1px solid #334155; color: #94a3b8; flex-shrink: 0; transition: 0.2s; font-family: 'JetBrains Mono', monospace; letter-spacing: -0.5px; }
+        .provider-btn.active { background: #fff; color: #000; border-color: #fff; box-shadow: 0 0 20px rgba(255,255,255,0.2); }
+    </style>
+</head>
+<body class="flex flex-col">
+
+    <!-- GEEK STATUS OVERLAY (IP & GEO) -->
+    <div id="geek-stats" class="mono hidden md:block">
+        <div class="flex items-center gap-2 mb-1">
+            <div class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></div>
+            <span class="text-emerald-400 font-bold">ONLINE</span>
+        </div>
+        <div id="ip-info" class="text-zinc-400">INITIALIZING NET...</div>
+        <div id="loc-info" class="text-zinc-500 uppercase tracking-wider">---</div>
+    </div>
+
+    <!-- NAV ISLAND -->
+    <div class="fixed top-2 md:top-6 left-0 w-full z-[100] flex justify-center px-4">
+        <nav class="nav-island rounded-3xl w-full max-w-7xl flex items-center justify-between gap-3 md:gap-8 px-5 py-3">
+            <button onclick="location.reload()" class="flex items-center gap-3 shrink-0">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-violet-600 to-cyan-500 flex items-center justify-center text-white font-black text-lg shadow-xl">CV</div>
+                <h1 class="text-xl md:text-2xl font-black font-heading tracking-tighter hidden sm:block uppercase">CINEVIBE</h1>
+            </button>
+            <div class="flex-1 max-w-2xl">
+                <div class="search-wrapper rounded-2xl px-5 py-2.5 flex items-center gap-4">
+                    <i class="fa-solid fa-magnifying-glass text-zinc-500 text-sm"></i>
+                    <input type="text" id="search-input" placeholder="Search Database..." class="w-full bg-transparent border-none outline-none text-white text-sm md:text-base placeholder-zinc-500 font-medium">
+                </div>
+            </div>
+            <button onclick="loadTopMovies()" class="top-movies-btn px-5 py-2.5 rounded-2xl flex items-center gap-2 shadow-lg shrink-0">
+                <i class="fa-solid fa-fire text-yellow-200"></i>
+                <span class="font-bold text-xs md:text-sm uppercase tracking-wider hidden md:inline">Elite</span>
+            </button>
+        </nav>
+    </div>
+
+    <!-- HERO SECTION -->
+    <header id="hero-section" class="hero-container shadow-[0_30px_60px_rgba(0,0,0,0.8)]">
+        <div id="bg-layer-1" class="hero-bg active"></div>
+        <div id="bg-layer-2" class="hero-bg"></div>
+        <div class="absolute inset-0 hero-gradient z-10 pointer-events-none"></div>
+        <div class="absolute inset-0 flex items-end md:items-center justify-center z-20 px-6 pb-24 md:pb-0">
+            <div class="max-w-5xl w-full text-center space-y-5 md:space-y-10 transition-all duration-700" id="hero-content">
+                <div class="flex items-center justify-center">
+                    <span class="bg-cyan-500/10 border border-cyan-500/20 text-cyan-300 text-[10px] md:text-xs font-black px-4 py-1.5 uppercase tracking-[0.3em] rounded-full">Spotlight</span>
+                </div>
+                <h1 id="hero-title" class="text-5xl md:text-8xl lg:text-9xl font-black tracking-tighter leading-[0.85] text-white drop-shadow-2xl uppercase">LOADING...</h1>
+                <p id="hero-desc" class="text-sm md:text-xl text-zinc-300 font-medium max-w-2xl mx-auto leading-relaxed opacity-90">Initializing...</p>
+                <div class="flex flex-col md:flex-row justify-center gap-4 pt-6 w-full md:w-auto px-6 md:px-0">
+                    <button onclick="playHero()" class="w-full md:w-auto bg-white text-black px-10 py-4 rounded-2xl font-black text-lg flex items-center justify-center gap-3 hover:scale-105 transition shadow-2xl shadow-white/10">
+                        <i class="fa-solid fa-play"></i> WATCH NOW
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN GRID -->
+    <main id="main-content" class="px-5 md:px-12 relative z-30 pb-40 hidden opacity-0 transition-all duration-1000 -mt-16 md:-mt-32">
+        <div class="flex items-center gap-4 mb-10 pl-2">
+            <div class="h-10 w-1.5 bg-gradient-to-b from-violet-600 to-cyan-500 rounded-full shadow-[0_0_15px_#22d3ee]"></div>
+            <h2 id="grid-title" class="text-2xl md:text-4xl font-black text-white tracking-tight uppercase">Results</h2>
+        </div>
+        <div id="grid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6 gap-4 md:gap-8"></div>
+    </main>
+
+    <!-- PLAYER MODAL -->
+    <div id="player-modal" class="hidden fixed inset-0 z-[200] flex-col animate-[fadeIn_0.5s_ease-out]">
+        <header class="border-b border-white/5 bg-slate-950/90 backdrop-blur-3xl z-50 flex flex-wrap items-center justify-between p-5 md:p-6 gap-4">
+            <button onclick="closePlayer()" class="flex items-center gap-3 text-zinc-400 hover:text-white transition group focus:bg-white/10 px-4 py-2 rounded-xl border border-white/5">
+                <i class="fa-solid fa-arrow-left"></i>
+                <span class="font-bold text-sm tracking-widest uppercase">BACK</span>
+            </button>
+            <div class="provider-list-container flex-1 overflow-x-auto no-scrollbar mx-0 md:mx-4">
+                <div id="provider-list" class="flex gap-2 min-w-max px-1"></div>
+            </div>
+            <div id="tv-ui" class="hidden flex items-center gap-2 ml-auto">
+                <div class="flex items-center bg-white/5 rounded-xl border border-white/10 overflow-hidden h-10">
+                    <span class="text-[9px] text-zinc-500 px-2 font-black uppercase">S</span>
+                    <input type="number" id="s-val" value="1" min="1" class="w-10 bg-transparent text-center font-bold text-sm outline-none text-white focus:text-cyan-400">
+                </div>
+                <div class="flex items-center bg-white/5 rounded-xl border border-white/10 overflow-hidden h-10">
+                    <span class="text-[9px] text-zinc-500 px-2 font-black uppercase">E</span>
+                    <input type="number" id="e-val" value="1" class="w-10 bg-transparent text-center font-bold text-sm outline-none text-white focus:text-cyan-400">
+                </div>
+                <button onclick="refreshStream()" class="w-10 h-10 bg-cyan-500 text-black rounded-xl flex items-center justify-center hover:bg-white focus:bg-white transition shadow-lg shadow-cyan-500/20">
+                    <i class="fa-solid fa-rotate text-xs"></i>
+                </button>
+            </div>
+        </header>
+        <div class="flex-1 relative bg-black w-full h-full">
+            <div id="loader" class="absolute inset-0 flex flex-col items-center justify-center z-0 pointer-events-none">
+                <div class="w-14 h-14 border-4 border-white/10 border-t-cyan-400 rounded-full animate-spin mb-4"></div>
+                <div id="quality-status" class="text-[10px] md:text-xs font-mono text-cyan-500 animate-pulse uppercase tracking-widest">Optimizing stream pipeline...</div>
+            </div>
+            <iframe id="cinema-frame" allowfullscreen allow="autoplay" class="relative z-10 opacity-0 w-full h-full transition-opacity duration-1000 bg-black"></iframe>
+        </div>
+    </div>
+
+<script>
+    const SERPER_KEY = "e0f1117206c4c14c93d60ffb7f200c5ae040309f";
+    
+    // FETCH IP & GEO (GEEK STATUS)
+    fetch('https://ipapi.co/json/')
+        .then(res => res.json())
+        .then(data => {
+            document.getElementById('ip-info').innerHTML = `IP: <span class="text-white font-bold">${data.ip}</span>`;
+            document.getElementById('loc-info').innerText = `${data.city}, ${data.country_code} // ${data.org}`;
+        })
+        .catch(() => {
+            document.getElementById('ip-info').innerText = "NET: HIDDEN";
+        });
+
+    // PROVIDERS: SORTED BY 4K PRIORITY (Scores Updated)
+    const PROVIDERS = [
+        { id: 'vidsync', name: 'Vidsync', base: "https://vidsync.xyz/embed", score: 99, label: '4K • UHD', badgeClass: 'badge-4k' },
+        { id: 'vidup', name: 'VidUp', base: "https://vidup.to", score: 95, label: '1080p • FAST', badgeClass: 'bg-zinc-700' },
+        { id: 'vidnest', name: 'VidNest', base: "https://vidnest.fun", score: 93, label: '1080p', badgeClass: 'bg-emerald-700' },
+        { id: 'vidify', name: 'Vidify', base: "https://player.vidify.top/embed", score: 91, label: 'HD • PRO', badgeClass: 'bg-blue-700' },
+        { id: 'mapple', name: 'Mapple', base: "https://mapple.uk/watch", score: 88, label: 'HD • ALT', badgeClass: 'bg-indigo-700' },
+        { id: 'aeon', name: 'Aeon', base: "https://thisiscinema.pages.dev", score: 85, label: '720p', badgeClass: 'bg-rose-700' },
+        { id: 'filmex', name: 'FilmEx', base: "https://fmovies4u.com/embed", score: 80, label: 'HD', badgeClass: 'bg-zinc-800' },
+        { id: 'zxc', name: 'ZXC', base: "https://zxcstream.xyz/embed", score: 78, label: 'CLOUD', badgeClass: 'bg-violet-800' },
+        { id: 'vidora', name: 'Vidora', base: "https://vidora.su/embed", score: 75, label: 'AUTO', badgeClass: 'bg-slate-800' },
+        { id: 'spen', name: 'Spen', base: "https://spencerdevs.xyz", score: 60, label: 'SD', badgeClass: 'bg-zinc-900' },
+        { id: 'nontongo', name: 'Nonton', base: "https://www.nontongo.win/embed", score: 50, label: 'BETA', badgeClass: 'bg-zinc-900' },
+        { id: 'gdrive', name: 'Gdrive', base: "https://database.gdriveplayer.us/player.php", score: 40, label: 'BACKUP', badgeClass: 'bg-zinc-950' }
+    ];
+
+    const TOP_RATED_DB = [
+        { title: "Deadpool & Wolverine", tmdb: "533535" },
+        { title: "Dune: Part Two", tmdb: "693134" },
+        { title: "Godzilla x Kong: The New Empire", tmdb: "823464" },
+        { title: "Oppenheimer", tmdb: "872585" },
+        { title: "The Dark Knight", tmdb: "155" },
+        { title: "Spider-Man: Across the Spider-Verse", tmdb: "569094" },
+        { title: "Top Gun: Maverick", tmdb: "361743" },
+        { title: "The Batman", tmdb: "414906" },
+        { title: "John Wick: Chapter 4", tmdb: "603692" },
+        { title: "Gladiator", tmdb: "98" }
+    ];
+
+    const HERO_MOVIES = [
+        { title: "AVENGERS: ENDGAME", desc: "After the devastating events of Infinity War, the universe is in ruins. With the help of remaining allies, the Avengers assemble once more.", bg: "https://image.tmdb.org/t/p/original/7RyHsO4yDXtBv1zUU3mTpHeQ0d5.jpg", query: "Avengers Endgame 2019 movie" },
+        { title: "AVENGERS: INFINITY WAR", desc: "As the Avengers and their allies have continued to protect the world from threats too large for any one hero to handle, a new danger has emerged from the cosmic shadows: Thanos.", bg: "https://images.hdqwalls.com/wallpapers/avengers-infinity-war-2018-4k-poster-06.jpg", query: "Avengers Infinity War" },
+        { title: "OPPENHEIMER", desc: "The story of American scientist J. Robert Oppenheimer and his role in the development of the atomic bomb.", bg: "https://tse2.mm.bing.net/th/id/OIP.fZoBEzk6so-Pj033wxwmNwHaLH?rs=1&pid=ImgDetMain&o=7&rm=3", query: "Oppenheimer 2023 movie" },
+        { title: "AVATAR: THE WAY OF WATER", desc: "Jake Sully lives with his newfound family formed on the extrasolar moon Pandora. Once a familiar threat returns to finish what was previously started, Jake must work with Neytiri.", bg: "https://tse4.mm.bing.net/th/id/OIP.Sdk0rqiNhAsNn8GGzH6tkQHaEK?rs=1&pid=ImgDetMain&o=7&rm=3", query: "Avatar The Way of Water 2022" },
+        { title: "THE GODFATHER", desc: "The aging patriarch of an organized crime dynasty transfers control of his clandestine empire to his reluctant son.", bg: "https://image.tmdb.org/t/p/original/tmU7GeKVybMWFButWEGl2M4GeiP.jpg", query: "The Godfather 1972" },
+        { title: "SPIDER-MAN: NO WAY HOME", desc: "Peter Parker is unmasked and no longer able to separate his normal life from the high-stakes of being a super-hero.", bg: "https://image.tmdb.org/t/p/original/14QbnygCuTO0vl7CAFmPf1fgZfV.jpg", query: "Spider-Man No Way Home" },
+        { title: "JURASSIC WORLD REBIRTH", desc: "A new era of Jurassic World begins. (2025 Release)", bg: "https://tse4.mm.bing.net/th?q=Jurassic+World+Rebirth+2025+movie+poster+high+resolution&w=1920&h=1080&c=7&rs=1", query: "Jurassic World Rebirth 2025" },
+        { title: "STAR WARS: THE FORCE AWAKENS", desc: "Thirty years after the defeat of the Galactic Empire, the galaxy faces a new threat from the evil Kylo Ren and the First Order.", bg: "https://image.tmdb.org/t/p/original/8BTsTfln4jlQrLXUBquXJ0ASQy9.jpg", query: "Star Wars The Force Awakens" },
+        { title: "HOME ALONE", desc: "An eight-year-old troublemaker must protect his house from a pair of burglars when he is accidentally left home alone.", bg: "https://tse4.mm.bing.net/th/id/OIP.vAblyOi6uphioC8nh_JvZgHaEK?rs=1&pid=ImgDetMain&o=7&rm=3", query: "Home Alone 1990" },
+        { title: "THE DARK KNIGHT", desc: "When the menace known as the Joker wreaks havoc and chaos on the people of Gotham, Batman must accept one of the greatest psychological tests.", bg: "https://image.tmdb.org/t/p/original/nMKdUUepR0i5zn0y1T4CsSB5chy.jpg", query: "The Dark Knight 2008" },
+        { title: "THE AVENGERS", desc: "Nick Fury, director of the international peacekeeping agency known as S.H.I.E.L.D., finds himself in need of a team.", bg: "https://image.tmdb.org/t/p/original/nNmJRkg8wWnRmzQDe2FwKbPIsJV.jpg", query: "The Avengers 2012 movie" },
+        { title: "INTERSTELLAR", desc: "A team of explorers travel through a wormhole in space in an attempt to ensure humanity's survival.", bg: "https://image.tmdb.org/t/p/original/rAiYTfKGqDCRIIqo664sY9XZIvQ.jpg", query: "Interstellar 2014 movie" }
+    ];
+
+    let currentSlide = 0;
+    let activeData = null; 
+    let currentProviderId = '';
+
+    function startCarousel() {
+        updateHero(HERO_MOVIES[0]);
+        setInterval(() => {
+            currentSlide = (currentSlide + 1) % HERO_MOVIES.length;
+            updateHero(HERO_MOVIES[currentSlide]);
+        }, 6000);
+    }
+
+    function updateHero(movie) {
+        const bg1 = document.getElementById('bg-layer-1');
+        const bg2 = document.getElementById('bg-layer-2');
+        const title = document.getElementById('hero-title');
+        const desc = document.getElementById('hero-desc');
+        
+        title.style.opacity = 0;
+        desc.style.opacity = 0;
+        
+        setTimeout(() => {
+            if (bg1.classList.contains('active')) {
+                bg2.style.backgroundImage = `url('${movie.bg}')`;
+                bg2.classList.add('active');
+                bg1.classList.remove('active');
+            } else {
+                bg1.style.backgroundImage = `url('${movie.bg}')`;
+                bg1.classList.add('active');
+                bg2.classList.remove('active');
+            }
+            title.innerText = movie.title;
+            desc.innerText = movie.desc;
+            title.style.opacity = 1;
+            desc.style.opacity = 1;
+        }, 600);
+    }
+
+    function playHero() { performSearch(HERO_MOVIES[currentSlide].query, true); }
+
+    const searchInput = document.getElementById('search-input');
+    const grid = document.getElementById('grid');
+    const heroSection = document.getElementById('hero-section');
+    const mainContent = document.getElementById('main-content');
+    const iframe = document.getElementById('cinema-frame');
+
+    searchInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            performSearch(searchInput.value);
+            searchInput.blur(); 
+        }
+    });
+
+    async function performSearch(query, autoPlayFirst = false) {
+        if(!query) return;
+        heroSection.classList.add('hero-collapsed');
+        mainContent.classList.remove('hidden');
+        setTimeout(() => mainContent.classList.remove('opacity-0'), 100);
+        
+        grid.innerHTML = `<div class="col-span-full py-40 flex flex-col items-center justify-center">
+            <div class="w-12 h-12 border-4 border-white/5 border-t-cyan-500 rounded-full animate-spin mb-4"></div>
+            <div class="text-xs font-black tracking-[0.4em] text-zinc-500 uppercase">Analyzing Archives...</div>
+        </div>`;
+
+        try {
+            const res = await fetch("https://google.serper.dev/search", {
+                method: "POST", headers: { "X-API-KEY": SERPER_KEY, "Content-Type": "application/json" },
+                body: JSON.stringify({ q: tmdbQuery = `${query} site:themoviedb.org`, num: 12 })
+            });
+            const data = await res.json();
+            const validItems = [];
+            data.organic.forEach(item => {
+                const idMatch = item.link.match(/\/(movie|tv)\/(\d+)/);
+                if (idMatch && !validItems.find(x => x.tmdb === idMatch[2])) {
+                    const cleanTitle = item.title.split(" (")[0].replace(" — The Movie Database (TMDB)", "");
+                    validItems.push({
+                        title: cleanTitle,
+                        tmdb: idMatch[2],
+                        type: idMatch[1],
+                        poster: `https://tse4.mm.bing.net/th?q=${encodeURIComponent(cleanTitle + " " + idMatch[1] + " poster high resolution")}&w=300&h=450&c=7&rs=1`
+                    });
+                }
+            });
+            renderGrid(validItems);
+            if (autoPlayFirst && validItems.length > 0) initPlayer(validItems[0]);
+        } catch (e) {
+            grid.innerHTML = `<div class="col-span-full text-center text-red-400 font-bold uppercase py-20 tracking-widest">Uplink Failed</div>`;
+        }
+    }
+
+    function renderGrid(items) {
+        grid.innerHTML = "";
+        items.forEach(item => {
+            const card = document.createElement('div');
+            card.className = "movie-card rounded-2xl overflow-hidden relative cursor-pointer group";
+            card.setAttribute('tabindex', '0'); 
+            card.onclick = () => initPlayer(item);
+            card.addEventListener('keydown', (e) => { if(e.key === 'Enter') initPlayer(item); });
+            
+            card.innerHTML = `
+                <div class="aspect-[2/3] relative">
+                    <img src="${item.poster}" class="w-full h-full object-cover transition duration-700 group-hover:scale-110" loading="lazy" onerror="this.src='https://via.placeholder.com/300x450/111/333?text=NO+IMAGE'">
+                    <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center backdrop-blur-[2px]">
+                        <div class="w-14 h-14 rounded-full bg-white/10 flex items-center justify-center text-white border border-white/20"><i class="fa-solid fa-play"></i></div>
+                    </div>
+                    <div class="absolute top-2 right-2 px-2 py-0.5 bg-black/60 backdrop-blur rounded text-[8px] font-bold uppercase text-white border border-white/10 tracking-widest">${item.type}</div>
+                </div>
+                <div class="p-4 bg-slate-900/50">
+                    <h4 class="font-bold text-xs md:text-sm truncate text-zinc-100 group-hover:text-cyan-400 transition">${item.title}</h4>
+                </div>
+            `;
+            grid.appendChild(card);
+        });
+    }
+
+    function initPlayer(data) {
+        activeData = data;
+        const sorted = [...PROVIDERS].sort((a, b) => b.score - a.score);
+        currentProviderId = sorted[0].id;
+        document.getElementById('player-modal').style.display = 'flex';
+        renderProviderButtons(sorted);
+        const tvUI = document.getElementById('tv-ui');
+        tvUI.className = data.type === 'tv' ? 'flex items-center gap-2 ml-auto' : 'hidden';
+        document.getElementById('quality-status').innerText = `Auto-Selected: ${sorted[0].label}`;
+        setTimeout(refreshStream, 500);
+    }
+
+    function renderProviderButtons(sortedList) {
+        const container = document.getElementById('provider-list');
+        container.innerHTML = ''; 
+        sortedList.forEach(p => {
+            if(activeData.type === 'tv' && p.id === 'gdrive') return;
+            const btn = document.createElement('button');
+            btn.className = `provider-btn px-4 py-2.5 rounded-2xl text-[10px] font-black uppercase flex items-center gap-2 transition-all ${p.id === currentProviderId ? 'active' : ''}`;
+            btn.id = `btn-${p.id}`;
+            btn.onclick = () => { currentProviderId = p.id; updateProviderUI(); refreshStream(); };
+            btn.innerHTML = `<span>${p.name}</span><span class="badge ${p.badgeClass}">${p.label}</span>`;
+            container.appendChild(btn);
+        });
+    }
+
+    function updateProviderUI() {
+        document.querySelectorAll('#provider-list button').forEach(b => {
+            b.classList.toggle('active', b.id === `btn-${currentProviderId}`);
+        });
+    }
+
+    function refreshStream() {
+        if (!activeData) return;
+        const iframe = document.getElementById('cinema-frame');
+        iframe.style.opacity = '0';
+        iframe.onload = () => { iframe.style.opacity = '1'; };
+        const id = activeData.tmdb; 
+        const s = document.getElementById('s-val').value;
+        const e = document.getElementById('e-val').value;
+        const provider = PROVIDERS.find(p => p.id === currentProviderId);
+        let url = "";
+
+        switch(currentProviderId) {
+            case 'vidup': url = activeData.type === 'movie' ? `${provider.base}/movie/${id}?autoPlay=true` : `${provider.base}/tv/${id}/${s}/${e}?autoPlay=true`; break;
+            case 'vidsync': case 'spen': case 'vidora': case 'vidnest': url = activeData.type === 'movie' ? `${provider.base}/movie/${id}` : `${provider.base}/tv/${id}/${s}/${e}`; break;
+            case 'vidify': url = activeData.type === 'movie' ? `${provider.base}/movie/${id}?autoplay=true` : `${provider.base}/tv/${id}/${s}/${e}?autoplay=true`; break;
+            case 'mapple': url = activeData.type === 'movie' ? `${provider.base}/movie/${id}` : `${provider.base}/tv/${id}-${s}-${e}`; break;
+            case 'zxc': url = activeData.type === 'movie' ? `${provider.base}/movie/${id}` : `${provider.base}/tv/${id}/${s}/${e}`; break;
+            case 'nontongo': url = activeData.type === 'movie' ? `${provider.base}/movie/${id}` : `${provider.base}/tv/?id=${id}&s=${s}&e=${e}`; break;
+            case 'filmex': url = activeData.type === 'movie' ? `${provider.base}/tmdb-movie-${id}` : `${provider.base}/tmdb-tv-${id}/${s}/${e}`; break;
+            case 'aeon': url = `${provider.base}/?type=${activeData.type}&version=v3&id=${id}${activeData.type === 'tv' ? `&season=${s}&episode=${e}` : ''}`; break;
+            case 'gdrive': url = `${provider.base}?tmdb=${id}`; break;
+        }
+        iframe.src = url;
+    }
+
+    function closePlayer() {
+        document.getElementById('player-modal').style.display = 'none';
+        document.getElementById('cinema-frame').src = "";
+    }
+
+    startCarousel();
+</script>
+</body>
+</html>
